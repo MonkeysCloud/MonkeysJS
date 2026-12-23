@@ -68,8 +68,14 @@ describe('DOM Features', () => {
 
   describe('$watch', () => {
       it('should watch values from template', async () => {
-          container.innerHTML = '<div m-effect="$watch(() => count, (val) => doubled = val * 2)"></div>';
-          const app = createApp({ count: 1, doubled: 2 }).mount(container);
+          container.innerHTML = '<div m-effect="startWatching($watch)"></div>';
+          const app = createApp({
+            count: 1,
+            doubled: 2,
+            startWatching(watch) {
+              watch(() => this.count, value => { this.doubled = value * 2; });
+            }
+          }).mount(container);
           
           expect(app.data.doubled).toBe(2);
           

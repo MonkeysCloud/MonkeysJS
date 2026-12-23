@@ -20,6 +20,11 @@
       "require": "./dist/monkeysjs.cjs",
       "default": "./dist/monkeysjs.cjs"
     },
+    "./unsafe-eval": {
+      "types": "./dist/monkeysjs.d.ts",
+      "import": "./dist/monkeysjs.unsafe-eval.mjs",
+      "require": "./dist/monkeysjs.unsafe-eval.cjs"
+    },
     "./live": {
       "import": "./src/live/index.js"
     }
@@ -31,7 +36,7 @@
   ],
   "scripts": {
     "dev": "vite",
-    "build": "vite build && npm run build:types && npm run build:cjs",
+    "build": "vite build && vite build --mode unsafe-eval && npm run build:types && npm run build:cjs",
     "build:cjs": "node scripts/build-cjs.mjs",
     "build:types": "tsc --emitDeclarationOnly --declaration --outDir dist",
     "test": "vitest",

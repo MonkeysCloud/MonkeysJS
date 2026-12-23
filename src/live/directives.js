@@ -12,6 +12,7 @@
  */
 
 import { parseModifiers, parseDuration, debounce, throttle, findComponentRoot, getComponentId } from './utils.js';
+import { parseDataExpression } from '../dom/expression.js';
 
 /**
  * Process all `ml:` directives on an element tree.
@@ -279,8 +280,8 @@ function handleEventDirective(el, expression, modifiers, componentManager, event
     if (modifiers.includes('self') && event.target !== el) return;
 
     // Parse action and arguments from expression
-    const { method, args } = parseActionExpression(expression);
-    componentManager.callAction(componentId, method, args);
+    const action = parseActionExpression(expression);
+    if (action) componentManager.callAction(componentId, action.method, action.args);
   };
 
   // Debounce/throttle
@@ -327,8 +328,8 @@ function handleBrowserEventDirective(el, eventName, expression, componentManager
     if (!componentRoot) return;
     const componentId = getComponentId(componentRoot);
 
-    const { method, args } = parseActionExpression(expression);
-    componentManager.callAction(componentId, method, [...args, event.detail]);
+    const action = parseActionExpression(expression);
+    if (action) componentManager.callAction(componentId, action.method, [...action.args, event.detail]);
   });
 }
 
@@ -336,25 +337,18 @@ function handleBrowserEventDirective(el, eventName, expression, componentManager
  * Parse an action expression like "increment" or "save(1, 'hello')".
  *
  * @param {string} expression
- * @returns {{ method: string, args: Array }}
+ * @returns {{ method: string, args: Array } | null}
  */
 function parseActionExpression(expression) {
-  const match = expression.match(/^(\w+)(?:\((.+)\))?$/);
-  if (!match) return { method: expression, args: [] };
+  const match = expression.trim().match(/^([a-zA-Z_$][\w$]*)(?:\(([\s\S]*)\))?$/);
+  if (!match) return null;
 
-  const method = match[1];
-  let args = [];
-
-  if (match[2]) {
-    try {
-      // Safely parse arguments
-      args = Function(`"use strict"; return [${match[2]}]`)();
-    } catch (e) {
-      args = [match[2]]; // Fallback: treat as a single string arg
-    }
+  try {
+    return { method: match[1], args: match[2] === undefined ? [] : parseDataExpression(`[${match[2]}]`) };
+  } catch {
+    console.warn('[ML Live] Invalid action arguments: use data literals.');
+    return null;
   }
-
-  return { method, args };
 }
 
 /**

@@ -420,8 +420,9 @@
     // In production, you would use:
     // import MonkeysJS from 'https://unpkg.com/monkeysjs';
     
-    // For this demo, we're importing from the local build
-    import MonkeysJS from './dist/monkeysjs.esm.js';
+    // This legacy demo intentionally uses inline JS methods and callbacks.
+    // It will not work under a CSP that disallows unsafe-eval.
+    import MonkeysJS from '../dist/monkeysjs.unsafe-eval.mjs';
     
     // MonkeysJS auto-initializes elements with m-data
     // But we can also manually create apps:
