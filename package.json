@@ -1,32 +1,33 @@
 {
   "name": "monkeysjs",
-  "version": "1.0.2",
+  "version": "2.0.0",
   "description": "A lightweight, reactive JavaScript library with built-in HTTP client, declarative DOM binding, caching, WebSockets, and more",
   "main": "dist/monkeysjs.cjs",
   "module": "dist/monkeysjs.esm.js",
   "browser": "dist/monkeysjs.min.js",
   "unpkg": "dist/monkeysjs.umd.js",
   "jsdelivr": "dist/monkeysjs.umd.js",
-  "types": "dist/monkeysjs.d.ts",
+  "types": "dist/index.d.ts",
   "sideEffects": false,
   "publishConfig": {
     "access": "public"
   },
   "exports": {
     ".": {
-      "types": "./dist/monkeysjs.d.ts",
-      "browser": "./dist/monkeysjs.min.js",
-      "import": "./dist/monkeysjs.esm.js",
+      "types": "./dist/index.d.ts",
+      "browser": "./dist/monkeysjs.mjs",
+      "import": "./dist/monkeysjs.mjs",
       "require": "./dist/monkeysjs.cjs",
       "default": "./dist/monkeysjs.cjs"
     },
     "./unsafe-eval": {
-      "types": "./dist/monkeysjs.d.ts",
+      "types": "./dist/index.d.ts",
       "import": "./dist/monkeysjs.unsafe-eval.mjs",
       "require": "./dist/monkeysjs.unsafe-eval.cjs"
     },
     "./live": {
-      "import": "./src/live/index.js"
+      "types": "./dist/live/index.d.ts",
+      "import": "./dist/monkeysjs.live.mjs"
     }
   },
   "files": [

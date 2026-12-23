@@ -125,7 +125,7 @@ import { MLLive } from './live/index.js';
 // Create MonkeysJS namespace
 const MonkeysJS = {
   // Version
-  version: '1.0.0',
+  version: typeof __VERSION__ === 'string' ? __VERSION__ : '2.0.0',
 
   // Core
   ...reactiveModule,
