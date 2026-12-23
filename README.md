@@ -38,7 +38,7 @@ MonkeysJS is designed to be a complete solution for modern web interfaces. Inste
 
 🔄 **Smart Data Fetching** - Declarative `m-fetch` for zero-boilerplate data loading.
 
-📦 **Zero Dependencies** - ~14KB gzipped. No bloat.
+📦 **Zero Runtime Dependencies**.
 
 ⚡ **Live Components** - Server-driven reactive UI over the wire. Purpose-built DOM morphing, wire protocol batching, SSE streaming for AI, and chunked uploads. The client runtime for [monkeyslegion-live](https://github.com/monkeyscloud/monkeyslegion-live).
 
@@ -65,9 +65,6 @@ npm install monkeysjs
   <!-- Dispatch custom events like a pro -->
   <button @click="$dispatch('toggle-menu', { state: !open })">Toggle</button>
 
-  <!-- Watch for changes right in your HTML -->
-  <div m-effect="$watch(() => count, val => console.log(val))"></div>
-
   <!-- Format inputs automatically -->
   <input m-mask="99-99-9999" placeholder="Phone Number" />
 
@@ -93,6 +90,14 @@ async function handleFile(file) {
 }
 ```
 
+## Strict Content Security Policy
+
+The default bundles interpret template expressions without `eval` or `Function`. Serve the default browser bundle with your response's nonce under `script-src 'nonce-…' 'strict-dynamic'`. Live can use the same policy and bundle. `m-data` accepts JSON or JavaScript-style data literals. Live action arguments are data literals too, for example `ml:click="save(5, 'draft')"`.
+
+Directive expressions can read scope properties, call functions exposed by the app, and use arithmetic, comparisons, logical operators and ternaries. Event handlers can also assign and update scope values. Move inline JS methods, callback definitions, global lookups, and statements such as `if` into app JavaScript and call it from the template. Template markup is trusted application code, not a sandbox for user-authored HTML.
+
+For older templates that still require arbitrary JS in `m-` directives, explicitly import `monkeysjs/unsafe-eval` or use `dist/monkeysjs.unsafe-eval.min.js`. This legacy build requires `unsafe-eval` and should not be used on strict-CSP pages.
+
 ## Documentation
 
 ### DOM Binding
@@ -112,9 +117,18 @@ Emit custom events that bubble up the DOM.
 React to changes declaratively.
 
 ```html
-<div
-  m-effect="$watch(() => isOpen, val => document.body.classList.toggle('noscroll', val))"
-></div>
+<div id="watch-demo" m-effect="startWatching($watch)"></div>
+```
+
+```js
+import { createApp } from 'monkeysjs';
+
+createApp({
+  isOpen: false,
+  startWatching(watch) {
+    watch(() => this.isOpen, open => document.body.classList.toggle('noscroll', open));
+  },
+}).mount('#watch-demo');
 ```
 
 #### `m-mask`

@@ -5,6 +5,7 @@
 
 import { reactive, effect, stop, ref, isRef, watch } from '../core/reactive.js';
 import { useFetch, RequestState } from '../http/client.js';
+import { evaluateExpression, executeExpression, setExpression, parseDataExpression } from './expression.js';
 
 // Directive registry
 const directives = new Map();
@@ -39,70 +40,42 @@ export function component(name, definition) {
   components.set(name, definition);
 }
 
-/**
- * Evaluate expression in context
- */
-/**
- * Evaluate expression in context
- */
+function expressionHelpers(context, element, event = context.$event) {
+  return {
+    $data: context.$data,
+    $el: element,
+    $refs: context.$refs,
+    $event: event,
+    $watch: context.$watch,
+    $dispatch: (name, detail = {}) => element.dispatchEvent(new CustomEvent(name, {
+      detail, bubbles: true, cancelable: true,
+    })),
+  };
+}
+
 function evaluate(expression, context, element) {
   try {
-    // Add $dispatch to context scope if not present or bound to element
-    const dispatch = (name, detail = {}) => {
-        const event = new CustomEvent(name, {
-            detail,
-            bubbles: true,
-            cancelable: true
-        });
-        element.dispatchEvent(event);
-    };
-
-    const fn = new Function(
-      '$data', '$el', '$refs', '$event', '$dispatch', '$watch',
-      `with($data) { return ${expression} }`
-    );
-    return fn(
-        context.$data, 
-        element, 
-        context.$refs, 
-        context.$event, 
-        dispatch,
-        context.$watch
-    );
+    return evaluateExpression(expression, context.$data, expressionHelpers(context, element));
   } catch (error) {
     console.warn(`MonkeysJS: Error evaluating "${expression}":`, error);
     return undefined;
   }
 }
 
-/**
- * Execute statement in context
- */
 function execute(statement, context, element, event) {
   try {
-    const dispatch = (name, detail = {}) => {
-        const evt = new CustomEvent(name, {
-            detail,
-            bubbles: true,
-            cancelable: true
-        });
-        element.dispatchEvent(evt);
-    };
-
-    const fn = new Function(
-      '$data', '$el', '$refs', '$event', '$dispatch', '$watch',
-      `with($data) { ${statement} }`
-    );
-    return fn(
-        context.$data, 
-        element, 
-        context.$refs, 
-        event, 
-        dispatch,
-        context.$watch
-    );
+    return executeExpression(statement, context.$data, expressionHelpers(context, element, event));
   } catch (error) {
     console.warn(`MonkeysJS: Error executing "${statement}":`, error);
+  }
+}
+
+function initialData(expression) {
+  try {
+    return expression ? parseDataExpression(expression) : {};
+  } catch (error) {
+    console.warn('MonkeysJS: Invalid data initializer:', error);
+    return {};
   }
 }
 
@@ -113,7 +86,7 @@ function execute(statement, context, element, event) {
 // m-data: Initialize reactive data
 directive('data', {
   init(el, expression, context) {
-    const data = expression ? evaluate(expression, context, el) : {};
+    const data = initialData(expression);
     context.$data = reactive({ ...context.$data, ...data });
   }
 });
@@ -333,10 +306,8 @@ directive('model', {
         }
       }
 
-      // Set value using Function constructor
       try {
-        const setter = new Function('$data', 'value', `with($data) { ${expression} = value }`);
-        setter(context.$data, value);
+        setExpression(expression, context.$data, value);
       } catch (error) {
         console.warn(`MonkeysJS: Error setting model "${expression}":`, error);
       }
@@ -970,17 +941,11 @@ export function createApp(rootData = {}) {
       }
 
       // Check for m-data on root element
-      const dataAttr = rootElement.getAttribute(`${directivePrefix}data`);
-      if (dataAttr) {
-        try {
-          const evalData = new Function(`return ${dataAttr}`)();
-          Object.assign(rootData, evalData);
-        } catch {
-          // Ignore parse errors
-        }
-      }
-
+      const dataName = `${directivePrefix}data`;
+      const dataAttr = rootElement.getAttribute(dataName);
+      Object.assign(rootData, initialData(dataAttr));
       rootContext = createContext(rootData);
+      rootElement.removeAttribute(dataName);
       processElement(rootElement, rootContext);
 
       apps.set(rootElement, { app, context: rootContext });
